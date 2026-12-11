@@ -13,7 +13,8 @@
 
 ## Offen
 
-- [ ] CLMS-Kennungen im CDSE-STAC bestätigen
+- [x] Collections DLT und TCD im CDSE-STAC bestätigt (2026-12-11)
+- [ ] Verfügbare Jahre und Abdeckung Schweiz auf Item-Ebene prüfen
 - [ ] Klassencodes DLT und Wertebereich Waldmischungsgrad prüfen
 - [ ] Automatischer Download und Zuschnitt auf die Schweiz
 - [ ] Nutzungsbedingungen der nationalen Datensätze klären
