@@ -19,6 +19,7 @@ links Copernicus (CDSE Sentinel Hub), rechts die nationalen Daten (BGDI).
 | `TCD` | `3751d55a-7370-4071-9543-493ec3341d16` | [`evalscripts/TCD.js`](evalscripts/TCD.js) |
 
 4. Die **Instance-ID** der Konfiguration in der App eingeben. Sie bleibt im Browser gespeichert.
+   Nicht verwechseln mit den Collection-IDs aus der Tabelle: Diese gehören in die Layer-Konfiguration, nicht in die App.
 
 Die Instance-ID nicht ins Repo schreiben: Wer sie kennt, verbraucht dein Kontingent.
 

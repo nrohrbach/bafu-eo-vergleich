@@ -104,8 +104,12 @@ function show() {
   const c = comparisons[$("comparison").selectedIndex];
   const clms = datasets[c.ds_clms], ch = datasets[c.ds_national];
   const instance = $("instance").value.trim();
-  const ok = UUID.test(instance);
-  $("msg").textContent = ok ? "" : "Für die Copernicus-Seite eine gültige Instance-ID eingeben.";
+  // Häufige Verwechslung: Collection-ID des Datensatzes statt Instance-ID der Konfiguration
+  const isCollection = Object.values(datasets).some(x => x.byoc_id && x.byoc_id.toLowerCase() === instance.toLowerCase());
+  const ok = UUID.test(instance) && !isCollection;
+  $("msg").textContent = ok ? "" : isCollection
+    ? "Das ist die Collection-ID eines Datensatzes. Benötigt wird die Instance-ID deiner CDSE-Konfiguration (siehe README)."
+    : "Für die Copernicus-Seite eine gültige Instance-ID eingeben.";
   // minzoom 9 schont das CDSE-Kontingent
   setLayer(left, ok && cdseTiles(instance, clms.wmts_layer, c.jahr), "Copernicus Land Monitoring Service", 9);
   setLayer(right, bgdiTiles(ch.wmts_layer), "© BAFU/WSL, geo.admin.ch", 0);
@@ -133,6 +137,10 @@ async function main() {
   };
   show();
 }
+left.on("error", e => {
+  if (e.sourceId === "data") $("msg").textContent =
+    `CDSE liefert keine Kacheln${e.error && e.error.status ? " (HTTP " + e.error.status + ")" : ""}. Instance-ID und Layernamen prüfen.`;
+});
 $("swipe").oninput = swipe; swipe();
 main().catch(e => { $("msg").textContent = `Fehler: ${e.message}`; });
 </script>
