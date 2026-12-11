@@ -6,15 +6,15 @@
 
 ## Regeln
 
-- Daten werden live als WMTS bezogen (Web Mercator), nichts wird heruntergeladen oder gespeichert.
+- Daten werden live als Kartenkacheln bezogen (Web Mercator), nichts wird heruntergeladen oder gespeichert.
 - Visueller Vergleich ist keine Genauigkeitsbeurteilung. Dafür braucht es eine unabhängige Referenz.
 - Definitionen, Stichjahre und Auflösung werden zu jedem Paar offengelegt.
 
 ## Offen
 
-- [ ] App mit echter CDSE Instance-ID testen
+- [ ] Copernicus-WMS im Browser testen (Erreichbarkeit, CORS)
+- [ ] Betreiber, Nutzungsbedingungen und Beständigkeit des Copernicus-WMS klären
 - [ ] Abdeckung Schweiz und verfügbare Jahre von DLT/TCD prüfen
-- [ ] Farben CDSE an die nationale Legende angleichen
+- [ ] Farben Copernicus an die nationale Legende angleichen
 - [ ] Nutzungsbedingungen der nationalen Datensätze klären
-- [ ] Hosting und Umgang mit der Instance-ID für weitere Nutzende
 - [ ] v03 Versiegelung: nationaler Layer fehlt

@@ -21,7 +21,6 @@
 <body>
 <header>
   <select id="comparison" aria-label="Vergleich"></select>
-  <label>CDSE Instance-ID <input id="instance" size="36" autocomplete="off"></label>
   <label>Deckkraft <input id="opacity" type="range" min="0" max="100" value="80"></label>
   <span id="msg"></span>
 </header>
@@ -31,11 +30,10 @@
   <div class="tag" id="tagLeft" style="left:8px"></div>
   <div class="tag" id="tagRight" style="right:8px"></div>
 </div>
-<footer>Prototyp, keine offizielle Aussage. Generated using European Union's Copernicus Land Monitoring Service information. <span id="note"></span> <a id="legend" target="_blank" rel="noopener">Legende national</a></footer>
+<footer>Prototyp, keine offizielle Aussage. Generated using European Union's Copernicus Land Monitoring Service information. <span id="note"></span> <a id="legendClms" target="_blank" rel="noopener">Legende Copernicus</a> | <a id="legend" target="_blank" rel="noopener">Legende national</a></footer>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function parseCSV(text) {
   const rows = [[""]]; let quoted = false;
@@ -58,13 +56,13 @@ const csv = name => fetch(`../data/${name}.csv`).then(r => {
   return r.text();
 }).then(parseCSV);
 
-// WMTS-Kacheln, direkt aus den Diensten
+// Kartenkacheln, direkt aus den Diensten (ohne Anmeldung)
 const bgdiTiles = layer =>
   `https://wmts.geo.admin.ch/1.0.0/${layer}/default/current/3857/{z}/{x}/{y}.png`;
-const cdseTiles = (instance, layer, year) =>
-  `https://sh.dataspace.copernicus.eu/ogc/wmts/${instance}?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0` +
-  `&LAYER=${layer}&TILEMATRIXSET=PopularWebMercator256&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}` +
-  `&FORMAT=image/png&TIME=${year}-01-01/${year}-12-31`;
+const CLMS_WMS = "https://geoserver.vlcc.geoville.com/geoserver/ows";
+const clmsTiles = (layer, year) =>
+  `${CLMS_WMS}?service=WMS&version=1.3.0&request=GetMap&layers=${layer}_S${year}&styles=` +
+  `&crs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/png&transparent=true`;
 
 const baseStyle = () => ({
   version: 8,
@@ -103,19 +101,14 @@ let datasets, comparisons;
 function show() {
   const c = comparisons[$("comparison").selectedIndex];
   const clms = datasets[c.ds_clms], ch = datasets[c.ds_national];
-  const instance = $("instance").value.trim();
-  // Häufige Verwechslung: Collection-ID des Datensatzes statt Instance-ID der Konfiguration
-  const isCollection = Object.values(datasets).some(x => x.byoc_id && x.byoc_id.toLowerCase() === instance.toLowerCase());
-  const ok = UUID.test(instance) && !isCollection;
-  $("msg").textContent = ok ? "" : isCollection
-    ? "Das ist die Collection-ID eines Datensatzes. Benötigt wird die Instance-ID deiner CDSE-Konfiguration (siehe README)."
-    : "Für die Copernicus-Seite eine gültige Instance-ID eingeben.";
-  // minzoom 9 schont das CDSE-Kontingent
-  setLayer(left, ok && cdseTiles(instance, clms.wmts_layer, c.jahr), "Copernicus Land Monitoring Service", 9);
+  $("msg").textContent = "";
+  // minzoom 9 schont den fremden Dienst
+  setLayer(left, clmsTiles(clms.wmts_layer, c.jahr), "Copernicus Land Monitoring Service", 9);
   setLayer(right, bgdiTiles(ch.wmts_layer), "© BAFU/WSL, geo.admin.ch", 0);
-  $("tagLeft").textContent = `${clms.titel} ${c.jahr} (CDSE)`;
+  $("tagLeft").textContent = `${clms.titel} ${c.jahr} (CLMS WMS)`;
   $("tagRight").textContent = `${ch.titel} (BGDI, aktueller Stand)`;
   $("note").textContent = c.vorbehalt + ".";
+  $("legendClms").href = `${CLMS_WMS}?service=WMS&version=1.3.0&request=GetLegendGraphic&format=image/png&layer=${clms.wmts_layer}_S${c.jahr}`;
   $("legend").href = `https://api3.geo.admin.ch/rest/services/ech/MapServer/${ch.wmts_layer}/legend?lang=de`;
 }
 async function main() {
@@ -125,13 +118,7 @@ async function main() {
   for (const c of comparisons) {
     $("comparison").add(new Option(`${c.vgl_id}: ${datasets[c.ds_clms].titel} / ${datasets[c.ds_national].titel}`));
   }
-  // Die Instance-ID bleibt nur in diesem Browser, nie im Repo
-  try { $("instance").value = localStorage.getItem("cdseInstance") || ""; } catch (e) {}
   $("comparison").onchange = show;
-  $("instance").onchange = () => {
-    try { localStorage.setItem("cdseInstance", $("instance").value.trim()); } catch (e) {}
-    show();
-  };
   $("opacity").oninput = () => {
     for (const m of [left, right]) if (m.getLayer("data")) m.setPaintProperty("data", "raster-opacity", $("opacity").value / 100);
   };
@@ -139,7 +126,7 @@ async function main() {
 }
 left.on("error", e => {
   if (e.sourceId === "data") $("msg").textContent =
-    `CDSE liefert keine Kacheln${e.error && e.error.status ? " (HTTP " + e.error.status + ")" : ""}. Instance-ID und Layernamen prüfen.`;
+    `Der Copernicus-WMS liefert keine Kacheln${e.error && e.error.status ? " (HTTP " + e.error.status + ")" : ""}.`;
 });
 $("swipe").oninput = swipe; swipe();
 main().catch(e => { $("msg").textContent = `Fehler: ${e.message}`; });
