@@ -6,19 +6,37 @@
 <title>EO-Vergleich: Copernicus und nationale Daten</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
-  body{margin:0;display:flex;height:100vh;font:14px/1.5 system-ui,sans-serif}
-  aside{width:380px;overflow:auto;padding:16px;box-sizing:border-box;border-right:1px solid #ccc}
-  #map{flex:1}
-  article{border:1px solid #ccc;border-radius:6px;padding:8px 12px;margin-bottom:12px}
-  h1{font-size:18px} h2{font-size:15px;margin:4px 0}
-  @media(max-width:700px){body{flex-direction:column}aside{width:100%;height:55vh}}
+  html,body{margin:0;height:100%}
+  body{display:flex;flex-direction:column;font:14px/1.4 system-ui,sans-serif}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:8px 12px;border-bottom:1px solid #ccc}
+  #maps{flex:1;position:relative;overflow:hidden}
+  #left,#right{position:absolute;inset:0}
+  #line{position:absolute;top:0;bottom:0;width:2px;background:#d8232a;pointer-events:none;z-index:2}
+  .tag{position:absolute;top:8px;z-index:3;background:#fff;color:#000;padding:4px 8px;border-radius:4px;max-width:44%}
+  #swipe{width:100%;margin:0}
+  footer{padding:4px 12px;border-top:1px solid #ccc}
+  #msg{color:#b00}
 </style>
 </head>
 <body>
-<aside><h1>Copernicus und nationale Daten</h1><p>Prototyp, keine offizielle Aussage.</p><div id="list">Lädt …</div></aside>
-<div id="map"></div>
+<header>
+  <select id="comparison" aria-label="Vergleich"></select>
+  <label>CDSE Instance-ID <input id="instance" size="36" autocomplete="off"></label>
+  <label>Deckkraft <input id="opacity" type="range" min="0" max="100" value="80"></label>
+  <span id="msg"></span>
+</header>
+<input id="swipe" type="range" min="0" max="100" value="50" aria-label="Trennlinie">
+<div id="maps">
+  <div id="right"></div><div id="left"></div><div id="line"></div>
+  <div class="tag" id="tagLeft" style="left:8px"></div>
+  <div class="tag" id="tagRight" style="right:8px"></div>
+</div>
+<footer>Prototyp, keine offizielle Aussage. Generated using European Union's Copernicus Land Monitoring Service information. <span id="note"></span> <a id="legend" target="_blank" rel="noopener">Legende national</a></footer>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
+const $ = id => document.getElementById(id);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function parseCSV(text) {
   const rows = [[""]]; let quoted = false;
   for (let i = 0; i < text.length; i++) {
@@ -39,32 +57,84 @@ const csv = name => fetch(`../data/${name}.csv`).then(r => {
   if (!r.ok) throw new Error(`${name}.csv: ${r.status}`);
   return r.text();
 }).then(parseCSV);
-function add(parent, tag, text) {
-  const el = document.createElement(tag); el.textContent = text; parent.appendChild(el); return el;
+
+// WMTS-Kacheln, direkt aus den Diensten
+const bgdiTiles = layer =>
+  `https://wmts.geo.admin.ch/1.0.0/${layer}/default/current/3857/{z}/{x}/{y}.png`;
+const cdseTiles = (instance, layer, year) =>
+  `https://sh.dataspace.copernicus.eu/ogc/wmts/${instance}?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0` +
+  `&LAYER=${layer}&TILEMATRIXSET=PopularWebMercator256&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}` +
+  `&FORMAT=image/png&TIME=${year}-01-01/${year}-12-31`;
+
+const baseStyle = () => ({
+  version: 8,
+  sources: { base: { type: "raster", tileSize: 256, attribution: "© swisstopo",
+    tiles: [bgdiTiles("ch.swisstopo.pixelkarte-grau").replace(".png", ".jpeg")] } },
+  layers: [{ id: "base", type: "raster", source: "base" }]
+});
+const view = { center: [7.405, 46.975], zoom: 12.5, minZoom: 7, maxZoom: 17, dragRotate: false, pitchWithRotate: false };
+const left = new maplibregl.Map({ container: "left", style: baseStyle(), ...view });
+const right = new maplibregl.Map({ container: "right", style: baseStyle(), ...view });
+left.touchZoomRotate.disableRotation(); right.touchZoomRotate.disableRotation();
+
+let syncing = false;
+for (const [a, b] of [[left, right], [right, left]]) {
+  a.on("move", () => {
+    if (syncing) return;
+    syncing = true; b.jumpTo({ center: a.getCenter(), zoom: a.getZoom() }); syncing = false;
+  });
+}
+function swipe() {
+  const p = $("swipe").value;
+  $("left").style.clipPath = `inset(0 ${100 - p}% 0 0)`;
+  $("line").style.left = `${p}%`;
+}
+function setLayer(map, tiles, attribution, minzoom) {
+  if (map.getLayer("data")) map.removeLayer("data");
+  if (map.getSource("data")) map.removeSource("data");
+  if (!tiles) return;
+  map.addSource("data", { type: "raster", tileSize: 256, tiles: [tiles], attribution, minzoom });
+  map.addLayer({ id: "data", type: "raster", source: "data",
+    paint: { "raster-opacity": $("opacity").value / 100, "raster-resampling": "nearest" } });
+}
+const ready = map => new Promise(done => map.loaded() ? done() : map.once("load", done));
+
+let datasets, comparisons;
+function show() {
+  const c = comparisons[$("comparison").selectedIndex];
+  const clms = datasets[c.ds_clms], ch = datasets[c.ds_national];
+  const instance = $("instance").value.trim();
+  const ok = UUID.test(instance);
+  $("msg").textContent = ok ? "" : "Für die Copernicus-Seite eine gültige Instance-ID eingeben.";
+  // minzoom 9 schont das CDSE-Kontingent
+  setLayer(left, ok && cdseTiles(instance, clms.wmts_layer, c.jahr), "Copernicus Land Monitoring Service", 9);
+  setLayer(right, bgdiTiles(ch.wmts_layer), "© BAFU/WSL, geo.admin.ch", 0);
+  $("tagLeft").textContent = `${clms.titel} ${c.jahr} (CDSE)`;
+  $("tagRight").textContent = `${ch.titel} (BGDI, aktueller Stand)`;
+  $("note").textContent = c.vorbehalt + ".";
+  $("legend").href = `https://api3.geo.admin.ch/rest/services/ech/MapServer/${ch.wmts_layer}/legend?lang=de`;
 }
 async function main() {
-  const [sets, comps] = await Promise.all([csv("datensaetze"), csv("vergleiche")]);
-  const byId = Object.fromEntries(sets.map(d => [d.ds_id, d]));
-  const list = document.getElementById("list"); list.textContent = "";
-  for (const c of comps) {
-    const card = add(list, "article", "");
-    add(card, "h2", `${c.vgl_id} · ${byId[c.ds_clms].titel} ↔ ${byId[c.ds_national].titel}`);
-    add(card, "div", `Bedarf ${c.bedarf_id}, Jahr ${c.jahr}, Status: ${c.status}`);
-    add(card, "div", `Regel: ${c.harmonisierung}`);
-    add(card, "div", `Vorbehalt: ${c.vorbehalt}`);
-    const res = await fetch(`../data/results/${c.vgl_id}.json`);
-    if (res.ok) {
-      const g = (await res.json()).gesamt;
-      add(card, "strong", `Übereinstimmung: ${g.uebereinstimmung_pct} % (${g.pixel} Pixel)`);
-    } else add(card, "em", "Noch kein Ergebnis");
+  const [d, v] = await Promise.all([csv("datensaetze"), csv("vergleiche"), ready(left), ready(right)]);
+  datasets = Object.fromEntries(d.map(x => [x.ds_id, x]));
+  comparisons = v.filter(c => datasets[c.ds_clms].wmts_layer && datasets[c.ds_national].wmts_layer);
+  for (const c of comparisons) {
+    $("comparison").add(new Option(`${c.vgl_id}: ${datasets[c.ds_clms].titel} / ${datasets[c.ds_national].titel}`));
   }
+  // Die Instance-ID bleibt nur in diesem Browser, nie im Repo
+  try { $("instance").value = localStorage.getItem("cdseInstance") || ""; } catch (e) {}
+  $("comparison").onchange = show;
+  $("instance").onchange = () => {
+    try { localStorage.setItem("cdseInstance", $("instance").value.trim()); } catch (e) {}
+    show();
+  };
+  $("opacity").oninput = () => {
+    for (const m of [left, right]) if (m.getLayer("data")) m.setPaintProperty("data", "raster-opacity", $("opacity").value / 100);
+  };
+  show();
 }
-main().catch(e => { document.getElementById("list").textContent = `Fehler: ${e.message}`; });
-new maplibregl.Map({
-  container: "map",
-  style: "https://vectortiles.geo.admin.ch/styles/ch.swisstopo.lightbasemap.vt/style.json",
-  center: [8.23, 46.8], zoom: 7
-});
+$("swipe").oninput = swipe; swipe();
+main().catch(e => { $("msg").textContent = `Fehler: ${e.message}`; });
 </script>
 </body>
 </html>

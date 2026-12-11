@@ -14,7 +14,7 @@ STAC = {
 }
 COLUMNS = {
     "bedarf": "bedarf_id,thema,einstufung,geprueft,hindernis,naechster_schritt,fachstelle,prioritaet",
-    "datensaetze": "ds_id,titel,herkunft,collection_id,zugang,jahre,aufloesung_m,crs,typ,lizenz,stand_geprueft",
+    "datensaetze": "ds_id,titel,herkunft,collection_id,zugang,jahre,aufloesung_m,crs,typ,lizenz,stand_geprueft,wmts_layer,byoc_id",
     "vergleiche": "vgl_id,bedarf_id,ds_clms,ds_national,jahr,harmonisierung,resampling,kennzahl,vorbehalt,status",
 }
 
