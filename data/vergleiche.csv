@@ -1,0 +1,4 @@
+vgl_id,bedarf_id,ds_clms,ds_national,jahr,harmonisierung,resampling,kennzahl,vorbehalt,status
+v01,B2,clms_dlt,ch_wmg,2023,"Laubanteil >=50% = Laub, sonst Nadel; nur Pixel, die beide als bestockt führen","CLMS auf LV95-Raster, nearest","Übereinstimmung % gesamt und pro Kanton, Differenzkarte","Klassencodes, Wertebereich und Verfügbarkeit 2023 prüfen",bereit zum Test
+v02,B2,clms_tcd,ch_vhm,2023,VHM über Höhenschwelle (Vorschlag 3 m) auf 10 m zu Deckungsgrad aggregieren,"VHM average, CLMS nearest",Mittlere Abweichung und RMSE pro Kanton,VHM-Aufnahmejahr variiert regional (jährlich etwa 1/6 der Fläche),Konzept
+v03,A2,clms_imd,ch_versiegelt,2024,Definition 'versiegelt' vorab festlegen,noch offen,"Fläche pro Gemeinde, Differenzkarte",Nationaler Layer fehlt,offen

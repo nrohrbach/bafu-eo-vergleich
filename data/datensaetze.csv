@@ -1,0 +1,7 @@
+ds_id,titel,herkunft,collection_id,zugang,jahre,aufloesung_m,crs,typ,lizenz,stand_geprueft
+clms_dlt,Dominant Leaf Type (Europa),CLMS,clms_vlcc_dominant-leaf-type_europe_10m_yearly_v1,CDSE (STAC/S3),2018-,10,EPSG:3035,"Raster, Klassen",CLMS data policy (Quellenangabe),2026-12-11: Kennung nur aus Doku-Navigation
+ch_wmg,Waldmischungsgrad LFI,national,ch.bafu.landesforstinventar-waldmischungsgrad,data.geo.admin.ch (STAC),2023,10,EPSG:2056,"Raster, Laubanteil",im STAC: proprietary (klären),2026-12-11
+clms_tcd,Tree Cover Density (Europa),CLMS,clms_vlcc_tree-cover-density_europe_10m_yearly_v1,CDSE (STAC/S3),2018-,10,EPSG:3035,"Raster, Prozent",CLMS data policy (Quellenangabe),2026-12-11: Kennung nur aus Doku-Navigation
+ch_vhm,Vegetationshöhe LFI (Stereo-Luftbilder),national,ch.bafu.landesforstinventar-vegetationshoehenmodell,data.geo.admin.ch (STAC),2007-2025,1,EPSG:2056,"Raster, Höhe",im STAC: proprietary (klären),2026-12-11
+clms_imd,Imperviousness Density,CLMS,,land.copernicus.eu,2006-2024,10,EPSG:3035,"Raster, Prozent",CLMS data policy (Quellenangabe),2026-12-11: CDSE-Kennung nicht gefunden
+ch_versiegelt,Versiegelte Flächen aus swissTLM3D,national,,noch zu erzeugen,,10,EPSG:2056,"Raster, Prozent",klären,2026-12-11: existiert noch nicht
