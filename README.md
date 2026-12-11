@@ -8,7 +8,7 @@ Erdbeobachtungsdaten (Copernicus) und nationale Geodaten im Vergleich: Bedarf, D
 
 | Pfad | Inhalt |
 |---|---|
-| `data/bedarf.csv` | Bedarfe (vorerst nur Spaltenkopf) |
+| `data/bedarf.csv` | 22 Bedarfe (Grundlage: Entwurf WSL, siehe Quellen) |
 | `data/datensaetze.csv` | CLMS- und nationale Datensätze |
 | `data/vergleiche.csv` | Vergleichspaare mit Harmonisierungsregel |
 | `data/results/` | Kennzahlen als JSON für die App |
@@ -28,6 +28,8 @@ python -m http.server   # App: http://localhost:8000/app/
 ```
 
 ## Quellen
+
+- Bedarfstabelle: zusammengefasst aus der CLMS-Synthese der WSL (Entwurf, Stand 30.11.2026). Die Einstufungen sind Vorschläge der WSL, nicht abgestimmt; die Spalte `geprueft` ist aus deren Markierungen abgeleitet.
 
 - Copernicus Land Monitoring Service, Nutzung gemäss [Data Policy](https://land.copernicus.eu/en/data-policy) (Quellenangabe erforderlich)
 - Nationale Daten: [data.geo.admin.ch](https://data.geo.admin.ch), Nutzungsbedingungen je Datensatz prüfen
